@@ -1,22 +1,14 @@
-# agent-toolkit — Multi-tool agent scaffolding
+# Agent Toolkit
 
-A configuration library for **Claude Code**, **GitHub Copilot for VS Code**, and
-**OpenAI Codex**. The repository keeps shared agent definitions, skills, rules,
-workflows, hooks, and bundle manifests at the root. The tool directories contain
-runtime adapters and install scripts. External installers can discover supported
-artifacts in the generated `index.json` catalog.
+Agent Toolkit provides shared agents, skills, rules, workflows, hooks, and bundle
+manifests for Claude Code, GitHub Copilot for VS Code, and OpenAI Codex. The tool
+directories contain adapters and installers. Installers can find supported artifacts in
+[the distribution catalog](index.json).
 
-`AGENTS.md` is the primary shared instruction source across tools. Root `CLAUDE.md` is a
-one-line Claude compatibility shim whose content is exactly `@AGENTS.md`.
+[AGENTS.md](AGENTS.md) holds the shared instructions. The root `CLAUDE.md` loads them in
+Claude Code with a single line, `@AGENTS.md`.
 
-## Contribution Entry Point
-
-Before opening a pull request, run the repo-local Claude contribution assistant at
-`.claude/agents/contribution-assistant.md`. It standardizes changed components, updates
-versioned changelogs, regenerates generated assets, and runs the local checks that mirror
-CI. If you are contributing an existing skill, use the prompt templates in
-[CONTRIBUTING.md](CONTRIBUTING.md#contributing-an-existing-skill). If Claude is
-unavailable, run `npm run ci` directly before committing.
+![Agent Toolkit ownership and adapter flow: canonical sources in skills/, rules/, agents/, workflows/, hooks/, and bundles/ feed index.json and tool adapters for Claude Code, GitHub Copilot, and OpenAI Codex, verified by scripts/ checks](docs/assets/architecture.png)
 
 ## Repository layout
 
@@ -62,20 +54,18 @@ agent-toolkit/
 - Shared skills and shared rules are versioned once only in their canonical root
   changelogs.
 
-## Distribution Catalog
+## Distribution catalog
 
-`index.json` is the generated machine-readable distribution catalog for external
-consumers. It is artifact-oriented and tool-aware: each entry resolves a concrete
-checked-in asset with its component id, kind, version, target tool, artifact path,
-install metadata, checksum, and any bundle or capability metadata the installer needs.
+Each entry in `index.json` lists the component ID, kind, version, target tool, artifact
+path, install metadata, checksum, and any bundle or capability metadata.
 
-Regenerate it with:
+Regenerate the catalog with the following command.
 
 ```sh
 node scripts/generate-index.js
 ```
 
-Smoke-test the full adapter and catalog generation flow with:
+Run the adapter and catalog smoke test.
 
 ```sh
 node scripts/smoke-generated-assets.js
@@ -83,33 +73,27 @@ node scripts/smoke-generated-assets.js
 
 ## Linting
 
-Install the Node-based lint tooling with:
+Install the Node dependencies.
 
 ```sh
 npm ci
 ```
 
-Run Ruff via `uvx` with the repo-pinned versions:
-
-```sh
-uvx --from ruff==0.15.12 ruff check .
-```
-
-Run the repo linters with:
+Run the linters.
 
 ```sh
 npm run lint
 npm run lint:py
 ```
 
-Auto-fix what can be fixed with:
+Apply the fixes supported by the linters.
 
 ```sh
 npm run lint:fix
 npm run lint:py:fix
 ```
 
-The Node entrypoint covers:
+`npm run lint` runs these checks.
 
 - `eslint` for repository JavaScript
 - `markdownlint-cli2` for Markdown docs and instruction files
@@ -121,33 +105,23 @@ The repository pins npm through `packageManager`, requires uv `0.11.8` through
 
 ## Local CI
 
-Run `npm ci` first to install the pinned Node dependencies. Then run `npm run ci`
-before opening a pull request. The similar names are easy to confuse: `npm ci` installs
-dependencies, while `npm run ci` runs the repository's local validation gate.
-
-Run the full local gate with:
+After installing dependencies with `npm ci`, run the local CI checks.
 
 ```sh
 npm run ci
 ```
 
-This regenerates adapters and the catalog, runs `npm run check`, verifies whitespace with
-`git diff --check`, and scans committed, staged, unstaged, and untracked local changes for
-secret patterns. To compare committed changes against a specific base, pass it after
-`--`, for example `npm run ci -- origin/main`.
+`npm run ci` regenerates adapters and the catalog, runs `npm run check`, checks whitespace
+with `git diff --check`, and scans committed, staged, unstaged, and untracked changes for
+secret patterns. To compare against a specific base, run `npm run ci -- origin/main`
+with the base you want to check.
 
 ## Install
 
 ### Claude Code
 
-Claude Code loads tool-native surfaces from `~/.claude/`. Shared skills stay canonical at
-repo root, while rules are exposed through generated adapters under `claude-code/rules/`.
-This repository also includes repo-local contribution helpers under `.claude/`:
-`contribution-assistant` and its `contribution-changelog` skill. Use that assistant before
-committing or opening a toolkit contribution PR. The repo-local
-`.claude/skills/definition-review` and `.claude/skills/improve` entries are symlinks to
-the canonical shared skills, so contributors can use the assistant without first
-installing the whole toolkit globally.
+Claude Code loads agents, commands, hooks, rules, and skills from `~/.claude/`. The
+following symlinks point Claude Code to this checkout.
 
 ```bash
 TOOLKIT=$(pwd)
@@ -158,7 +132,7 @@ ln -sfn "$TOOLKIT/claude-code/rules"    ~/.claude/rules
 ln -sfn "$TOOLKIT/skills"               ~/.claude/skills
 ```
 
-Or use:
+The installer also supports a dry run and an installation check.
 
 ```sh
 ./claude-code/scripts/install.sh
@@ -168,8 +142,8 @@ Or use:
 
 ### GitHub Copilot for VS Code
 
-VS Code Copilot uses `.github/` for its runtime surfaces. Canonical shared content stays
-at the repo root and is adapted into the Copilot-native files under `github-copilot/`.
+VS Code Copilot loads agents, instructions, and prompts from `.github/`. Link those
+directories to the adapters under `github-copilot/`.
 
 ```sh
 TOOLKIT=$(pwd)
@@ -182,7 +156,7 @@ For hooks, prefer `bash github-copilot/scripts/install.sh --target /path/to/proj
 installer flattens the checked-in hook manifests into the `.github/hooks/*.json` shape
 that Copilot expects at runtime.
 
-Or use:
+The installer also supports a dry run and an installation check.
 
 ```sh
 bash github-copilot/scripts/install.sh --target /path/to/project
@@ -192,8 +166,7 @@ bash github-copilot/scripts/install.sh --target /path/to/project --check
 
 ### OpenAI Codex
 
-Codex reads `AGENTS.md` natively and should load shared skills from the repo-root
-canonical `skills/` tree.
+Codex reads `AGENTS.md` and loads shared skills from `skills/` at the repository root.
 
 ```sh
 export AGENT_TOOLKIT_DIR="$(pwd)"
@@ -206,23 +179,22 @@ cp openai-codex/config.toml.template "$HOME/.codex/config.toml"
 ln -sfn "$AGENT_TOOLKIT_DIR/skills" .agents/skills
 ```
 
-The config template points directly at
-`${AGENT_TOOLKIT_DIR}/skills/<category>/.../<slug>/SKILL.md`.
-Use the installer instead of the manual `cp` flow if you already have a populated
-`~/.codex/config.toml`; the installer appends skill entries and preserves existing
-settings. The `.agents/skills` symlink is an optional project-local discovery fallback.
-The `~/.codex/openai-codex/hooks` symlink preserves the generated Codex hook fallback
-path when `AGENT_TOOLKIT_DIR` is not exported into the Codex runtime shell. If your
-checkout predates the executable-bit repair for generated hook adapters, run
-`bash openai-codex/scripts/install.sh` once to repair hook shell permissions in place.
+The config template points to skill files under `${AGENT_TOOLKIT_DIR}/skills/`. If
+you already have a Codex config, use the installer to add the default entries and keep
+your existing settings. The `.agents/skills` symlink is an optional project-local
+fallback for skill discovery. The `~/.codex/openai-codex/hooks` symlink lets Codex find
+the generated hooks if the runtime shell does not export `AGENT_TOOLKIT_DIR`.
+
+Run `bash openai-codex/scripts/install.sh` to repair executable permissions on hook
+adapters in an older checkout.
 
 ## Versioning
 
 All components use SemVer and Keep a Changelog 1.1.0.
 
 Versions live in each component's `CHANGELOG.md` section headers, for example
-`## [1.2.3] - 2026-04-28`. This repository does not require release tags or tag-backed
-comparison links; that keeps the changelog policy portable to Bitbucket Data Center.
+`## [1.2.3] - 2026-04-28`. Release tags and tag-backed comparison links are
+optional so the changelogs work in Bitbucket Data Center.
 
 ## Contributing
 
@@ -233,26 +205,27 @@ category set in scripts or docs. Add tool-specific adapters only when a runtime 
 a different format or discovery surface, then regenerate them with
 `node scripts/sync-canonical-adapters.js` when applicable.
 
-Before committing or opening a contribution PR, use
-`.claude/agents/contribution-assistant.md` or run `npm run ci` directly. Toolkit
-changelogs use one-and-done versioned entries: every touched component gets a bumped
-`## [X.Y.Z] - YYYY-MM-DD` section, not an `[Unreleased]` entry.
+Before committing or opening a pull request, run the repo-local Claude
+`contribution-assistant` in `.claude/agents/` or run `npm run ci`. Give each changed
+component a new `## [X.Y.Z] - YYYY-MM-DD` changelog section with a bumped version.
+If you are contributing an existing skill, use the prompt templates in
+[CONTRIBUTING.md](CONTRIBUTING.md#contributing-an-existing-skill).
 
-When canonical shared content changes, CI also re-runs adapter sync and catalog
-generation. For example, editing `agents/frankenstein/AGENT.md` regenerates:
+When shared content changes, CI regenerates the adapters and the catalog. Editing
+`agents/frankenstein/AGENT.md` updates these paths.
 
 - `claude-code/agents/`
 - `github-copilot/agents/`
 - `openai-codex/agents/`
 - `index.json`
 
-Editing a canonical workflow under `workflows/<slug>/WORKFLOW.md` regenerates:
+Editing a canonical workflow under `workflows/<slug>/WORKFLOW.md` updates these paths.
 
 - `claude-code/commands/`
 - `github-copilot/prompts/`
 - `index.json`
 
-Editing a canonical rule under `rules/<slug>/<slug>.md` regenerates:
+Editing a canonical rule under `rules/<slug>/<slug>.md` updates these paths.
 
 - `claude-code/rules/`
 - `github-copilot/instructions/`
@@ -261,10 +234,13 @@ Editing a canonical rule under `rules/<slug>/<slug>.md` regenerates:
 Editing shared skills, indexed hook assets, or canonical bundle manifests also refreshes
 `index.json`.
 
-Pull requests fail if generated adapters, generated hook surfaces, or `index.json` are
-stale. Pushes to branches auto-commit the regenerated outputs back to the branch when
-needed. CI also re-runs the repository secret scan so contributors are not relying only
-on locally installed pre-push hooks.
+CI checks for stale adapters, generated hook files, and catalog entries on pull requests.
+After a branch push, CI commits regenerated files to the branch if needed. CI also scans
+changes for secrets.
 
 See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/adr/](docs/adr/)
 for the detailed repo conventions.
+
+## License
+
+[Apache License 2.0](LICENSE).
