@@ -6,6 +6,20 @@ Per-component changelogs live in each component's own `CHANGELOG.md`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This repository adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.16.3] - 2026-12-01
+
+### Added
+
+- Added the Apache License 2.0 to the repository root.
+
+### Changed
+
+- Simplified the README and updated its installation and contribution guidance.
+
+### Fixed
+
+- Regenerated the catalog checksums for the staff engineer adapters.
+
 ## [4.16.2] - 2026-11-22
 
 ### Changed
